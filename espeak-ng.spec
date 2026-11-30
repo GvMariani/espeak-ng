@@ -8,15 +8,16 @@
 
 Summary:		An open source speech synthesizer that supports 108 languages and accents
 Name:	espeak-ng
-Version:		1.52.0.1
-Release:		2
-License:		GPLv3
+Version:		1.53.0
+Release:		1
+License:		GPL-3.0
 Group:	Sound
 Url:	https://github.com/espeak-ng/espeak-ng
 Source0:	%{oname}-%{version}.tar.xz
 #Source0:	https://github.com/espeak-ng/espeak-ng/archive/refs/tags/%%{version}/%%{name}-%%{version}.tar.gz
 Source100:	%{name}.rpmlintrc
 BuildRequires:		cmake
+BuildRequires:		chrpath
 BuildRequires:		make
 # Not provided yet - https://github.com/numediart/MBROLA
 #BuildRequires:		mbrola
@@ -107,19 +108,21 @@ Development files for eSpeak NG, a software speech synthesizer.
 
 
 %build
-%cmake -DENABLE_TESTS=OFF -DCMAKE_SKIP_RPATH:BOOL=OFF
+%cmake -DENABLE_TESTS=OFF -DCMAKE_SKIP_RPATH:BOOL=ON
 %make_build
 
 
 %install
 %make_install -C build
 
-# Put the pkgconfig file in the right place...
-mkdir -p %{buildroot}%{_libdir}/pkgconfig/
-mv %{buildroot}/usr/lib/pkgconfig/%{name}.pc %{buildroot}%{_libdir}/pkgconfig/
+# Manually fix rpaths since we ask cmake to don't skip it
+chrpath -d %{buildroot}%{_libdir}/lib%{name}.so.1.53.0
+chrpath -d %{buildroot}%{_bindir}/%{name}
+
 # The template records libdir as ${prefix}/lib. On x86_64 that is the
 # 32-bit directory, so dependents link the wrong libespeak-ng.
 sed -i 's|^libdir=.*|libdir=%{_libdir}|' %{buildroot}%{_libdir}/pkgconfig/%{name}.pc
-# ... and also the vim registry file
+
+# Put the vim registry file in the right place.
 mkdir -p %{buildroot}%{_datadir}/vim/registry/
 install -m 0644 vim/registry/%{oname}.yaml %{buildroot}%{_datadir}/vim/registry/
